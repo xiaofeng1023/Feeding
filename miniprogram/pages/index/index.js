@@ -178,6 +178,8 @@ Page({
       { key: "watery", label: "偏稀水样" },
     ],
     supplementOptions: ["维生素D3", "维生素AD", "益生菌", "乳铁蛋白", "钙铁锌"],
+    bathTypeOptions: ["洗头+洗澡", "洗澡", "抚触擦身", "婴儿游泳"],
+    bathMoodOptions: ["开心配合", "状态平稳", "轻微哭闹"],
 
     feedForm: {
       subType: "formula",
@@ -198,6 +200,8 @@ Page({
       subType: "vitamin_d",
       supplementName: "维生素D3",
       temperatureC: "36.6",
+      bathType: "洗头+洗澡",
+      bathMood: "开心配合",
     },
   },
 
@@ -814,7 +818,7 @@ Page({
       feeding: "记录宝宝喂养",
       sleep: "记录安稳睡眠",
       diaper: "记录更换尿布",
-      health: "营养补剂与体温",
+      health: "护理与健康记录",
     };
     const { lastStates } = this.data;
     const realToday = getTodayDateKey();
@@ -913,6 +917,12 @@ Page({
   onPickSupplement(e) {
     this.setData({ "healthForm.supplementName": e.currentTarget.dataset.name });
   },
+  onPickBathType(e) {
+    this.setData({ "healthForm.bathType": e.currentTarget.dataset.val });
+  },
+  onPickBathMood(e) {
+    this.setData({ "healthForm.bathMood": e.currentTarget.dataset.val });
+  },
   onStepTemp(e) {
     const step = Number(e.currentTarget.dataset.step || 0);
     const cur = Number(this.data.healthForm.temperatureC || 36.6);
@@ -986,7 +996,16 @@ Page({
     } else if (drawerType === "diaper") {
       payload = { ...payload, subType: diaperForm.diaperType, ...diaperForm };
     } else if (drawerType === "health") {
-      payload = { ...payload, ...healthForm };
+      if (healthForm.subType === "bath") {
+        payload = {
+          ...payload,
+          subType: "bath",
+          supplementName: healthForm.bathType || "洗头+洗澡",
+          note: healthForm.bathMood || "开心配合",
+        };
+      } else {
+        payload = { ...payload, ...healthForm };
+      }
     }
 
     this.setData({ submitting: true });
@@ -1008,9 +1027,13 @@ Page({
 
   onDeleteLog(e) {
     const logId = e.currentTarget.dataset.id;
+    const target = (this.data.todayLogs || []).find((item) => item._id === logId);
+    const isVaccine = Boolean(target && target.type === "health" && target.subType === "vaccine");
     wx.showModal({
-      title: "删除记录",
-      content: "确定要删除这条照护记录吗？",
+      title: isVaccine ? "删除疫苗记录" : "删除记录",
+      content: isVaccine
+        ? "确定要删除这条疫苗记录吗？将同步删除「成长曲线 → 疫苗接种本」中的对应档案。"
+        : "确定要删除这条照护记录吗？",
       confirmColor: "#C95B4B",
       success: async (res) => {
         if (!res.confirm) return;

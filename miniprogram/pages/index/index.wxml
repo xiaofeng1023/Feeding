@@ -276,8 +276,8 @@
           <image class="quick-icon" src="{{icons.shieldMuted}}" mode="aspectFit" />
         </view>
         <view class="quick-info">
-          <text class="quick-name">营养与体温</text>
-          <text class="quick-caption">维D / AD / 测体温</text>
+          <text class="quick-name">护理与健康</text>
+          <text class="quick-caption">维D / 体温 / 洗澡</text>
         </view>
       </view>
     </view>
@@ -601,19 +601,24 @@
         </view>
       </block>
 
-      <!-- D. 营养与体温表单 -->
+      <!-- D. 护理与健康表单（补剂 / 体温 / 洗澡） -->
       <block wx:if="{{drawerType === 'health'}}">
         <view class="sub-tabs">
           <view
             class="sub-tab {{healthForm.subType === 'vitamin_d' ? 'sub-tab--active' : ''}}"
             data-sub="vitamin_d"
             bindtap="onSwitchHealthSub"
-          >营养补剂打卡</view>
+          >营养补剂</view>
           <view
             class="sub-tab {{healthForm.subType === 'temp' ? 'sub-tab--active' : ''}}"
             data-sub="temp"
             bindtap="onSwitchHealthSub"
-          >体温测量</view>
+          >测体温</view>
+          <view
+            class="sub-tab {{healthForm.subType === 'bath' ? 'sub-tab--active' : ''}}"
+            data-sub="bath"
+            bindtap="onSwitchHealthSub"
+          >洗香香</view>
         </view>
 
         <view wx:if="{{healthForm.subType === 'vitamin_d'}}" class="drawer-section">
@@ -625,6 +630,29 @@
               class="choice-chip {{healthForm.supplementName === item ? 'choice-chip--active' : ''}}"
               data-name="{{item}}"
               bindtap="onPickSupplement"
+            >{{item}}</view>
+          </view>
+        </view>
+
+        <view wx:elif="{{healthForm.subType === 'bath'}}" class="drawer-section">
+          <text class="field-label">洗护方式</text>
+          <view class="chip-row">
+            <view
+              wx:for="{{bathTypeOptions}}"
+              wx:key="*this"
+              class="choice-chip {{healthForm.bathType === item ? 'choice-chip--active' : ''}}"
+              data-val="{{item}}"
+              bindtap="onPickBathType"
+            >{{item}}</view>
+          </view>
+          <text class="field-label field-top-gap">宝宝洗护状态</text>
+          <view class="chip-row">
+            <view
+              wx:for="{{bathMoodOptions}}"
+              wx:key="*this"
+              class="choice-chip choice-chip--flex {{healthForm.bathMood === item ? 'choice-chip--active' : ''}}"
+              data-val="{{item}}"
+              bindtap="onPickBathMood"
             >{{item}}</view>
           </view>
         </view>

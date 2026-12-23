@@ -29,6 +29,14 @@ const ICONS = {
     '<path d="M12 3l5.5 6.8a7 7 0 1 1-11 0L12 3z"/>',
     "#C88A3B"
   ),
+  bath: wrapStrokeSvg(
+    '<path d="M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-3z"/><path d="M7 12V7a2 2 0 0 1 4 0"/><circle cx="15" cy="7" r="1.2"/><circle cx="18" cy="5" r="1"/>',
+    "#C88A3B"
+  ),
+  vaccine: wrapStrokeSvg(
+    '<path d="M18 3l3 3"/><path d="M16 5l3 3"/><path d="M7 14l9-9 3 3-9 9H7v-3z"/><path d="M4 20l3-3"/><path d="M11 10l3 3"/>',
+    "#5B8A72"
+  ),
   shield: wrapStrokeSvg(
     '<path d="M12 3l7 3v6c0 4.8-3 8.2-7 9.5C8 20.2 5 16.8 5 12V6l7-3z"/><path d="M9.5 12.2l1.8 1.8 3.5-3.6"/>',
     "#5B8A72"

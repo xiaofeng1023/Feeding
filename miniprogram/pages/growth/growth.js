@@ -86,7 +86,33 @@ Page({
     curvePointCount: 0,
 
     measureDrawerOpen: false,
+    vaccineDrawerOpen: false,
     todayMaxDate: getTodayDateKey(),
+    vaccines: [],
+    vaccineOptions: [
+      "乙肝疫苗",
+      "卡介苗",
+      "脊灰疫苗",
+      "百白破",
+      "流脑疫苗",
+      "麻腮风",
+      "乙脑疫苗",
+      "甲肝疫苗",
+      "五联疫苗",
+      "13价肺炎",
+      "轮状病毒",
+      "手足口(EV71)",
+      "流感疫苗",
+      "水痘疫苗",
+    ],
+    doseOptions: ["第1剂", "第2剂", "第3剂", "第4剂", "加强针"],
+    reactionOptions: ["状态良好", "局部微红", "低热观察", "嗜睡观察"],
+    vaccineForm: {
+      vaccineName: "乙肝疫苗",
+      doseLabel: "第1剂",
+      recordDate: getTodayDateKey(),
+      reaction: "状态良好",
+    },
     measureForm: {
       recordDate: getTodayDateKey(),
       weightKg: "",
@@ -97,7 +123,10 @@ Page({
   },
 
   onShow() {
-    setTabBarState(this, { selected: 1, hidden: Boolean(this.data.measureDrawerOpen) });
+    setTabBarState(this, {
+      selected: 1,
+      hidden: Boolean(this.data.measureDrawerOpen || this.data.vaccineDrawerOpen),
+    });
     this.setData({ todayMaxDate: getTodayDateKey() });
     this.refreshAnalytics();
   },
@@ -160,6 +189,11 @@ Page({
           roleClass: getRoleThemeClass(m.authorRole),
         }));
 
+      const vaccines = (res.vaccines || []).map((v) => ({
+        ...v,
+        roleClass: getRoleThemeClass(v.authorRole),
+      }));
+
       const series = res.dailySeries || [];
       let nextMetric = this.data.chartMetric;
       if (!this._userPickedChartMetric) {
@@ -178,6 +212,7 @@ Page({
           totalLogs7d: res.totalLogs7d || 0,
           measurements,
           measurementsDesc,
+          vaccines,
           latestMeasure,
         },
         () => {
@@ -299,6 +334,92 @@ Page({
     wx.showModal({
       title: "删除测量记录",
       content: "确定要删除这条体格测量记录吗？",
+      confirmColor: "#C95B4B",
+      success: async (res) => {
+        if (!res.confirm) return;
+        await callFamilyService(
+          "deleteGrowthMilestone",
+          { familyId: this.data.family._id, id },
+          { showLoading: true, loadingTitle: "删除中..." }
+        );
+        await this.refreshAnalytics();
+      },
+    });
+  },
+
+  onOpenVaccineDrawer() {
+    const today = getTodayDateKey();
+    setTabBarState(this, { hidden: true });
+    this.setData({
+      vaccineDrawerOpen: true,
+      todayMaxDate: today,
+      vaccineForm: {
+        vaccineName: "乙肝疫苗",
+        doseLabel: "第1剂",
+        recordDate: today,
+        reaction: "状态良好",
+      },
+    });
+  },
+
+  onCloseVaccineDrawer() {
+    this.setData({ vaccineDrawerOpen: false });
+    setTabBarState(this, { hidden: false });
+  },
+
+  onPickVaccineName(e) {
+    this.setData({ "vaccineForm.vaccineName": e.currentTarget.dataset.val });
+  },
+
+  onPickVaccineDose(e) {
+    this.setData({ "vaccineForm.doseLabel": e.currentTarget.dataset.val });
+  },
+
+  onPickVaccineDate(e) {
+    this.setData({ "vaccineForm.recordDate": e.detail.value });
+  },
+
+  onPickVaccineReaction(e) {
+    this.setData({ "vaccineForm.reaction": e.currentTarget.dataset.val });
+  },
+
+  async onSubmitVaccine() {
+    if (this.data.submitting) return;
+    const { vaccineForm, family, currentBaby } = this.data;
+    if (!vaccineForm.vaccineName) {
+      wx.showToast({ title: "请选择疫苗名称", icon: "none" });
+      return;
+    }
+    this.setData({ submitting: true });
+    try {
+      await callFamilyService(
+        "addGrowthMilestone",
+        {
+          familyId: family._id,
+          babyId: currentBaby._id,
+          recordKind: "vaccine",
+          title: vaccineForm.vaccineName,
+          milestoneTag: vaccineForm.doseLabel,
+          content: vaccineForm.reaction,
+          recordDate: vaccineForm.recordDate,
+          syncToCareLog: true,
+        },
+        { showLoading: true, loadingTitle: "保存疫苗记录..." }
+      );
+      this.setData({ vaccineDrawerOpen: false });
+      setTabBarState(this, { hidden: false });
+      wx.showToast({ title: "疫苗记录已保存", icon: "success" });
+      await this.refreshAnalytics();
+    } finally {
+      this.setData({ submitting: false });
+    }
+  },
+
+  onDeleteVaccine(e) {
+    const id = e.currentTarget.dataset.id;
+    wx.showModal({
+      title: "删除疫苗记录",
+      content: "确定要删除这条疫苗接种记录吗？将同步清理当日「今日照护」流水中的关联记录。",
       confirmColor: "#C95B4B",
       success: async (res) => {
         if (!res.confirm) return;

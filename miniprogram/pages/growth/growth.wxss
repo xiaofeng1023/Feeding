@@ -348,3 +348,80 @@
   border-radius: 16rpx;
   font-size: 28rpx;
 }
+
+.section-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.vaccine-count-pill {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--accent-sage);
+  background-color: var(--accent-sage-soft);
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+}
+
+.vaccine-icon-badge {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 16rpx;
+  background-color: var(--accent-sage-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vaccine-icon {
+  width: 34rpx;
+  height: 34rpx;
+}
+
+.vaccine-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.vaccine-dose-pill {
+  font-size: 20rpx;
+  font-weight: 600;
+  color: var(--accent-apricot);
+  background-color: var(--accent-apricot-soft);
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+}
+
+.vaccine-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: var(--text-secondary);
+}
+
+.chip-wall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.v-chip {
+  padding: 14rpx 22rpx;
+  border-radius: 16rpx;
+  background-color: var(--bg-oat);
+  border: 2rpx solid transparent;
+  font-size: 24rpx;
+  color: var(--text-primary);
+}
+
+.v-chip--active {
+  background-color: var(--accent-apricot-soft);
+  border-color: var(--accent-apricot);
+  color: var(--accent-apricot);
+  font-weight: 600;
+}

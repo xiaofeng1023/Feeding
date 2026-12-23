@@ -168,6 +168,16 @@ function decorateCareLog(item) {
     if (item.subType === "vitamin_d") {
       title = `营养补充 · ${item.supplementName || "维生素D3"}`;
       detail = "今日已打卡";
+    } else if (item.subType === "bath") {
+      icon = ICONS.bath;
+      tone = "amber";
+      title = `洗香香 · ${item.supplementName || "洗澡"}`;
+      detail = item.note || "状态平稳";
+    } else if (item.subType === "vaccine") {
+      icon = ICONS.vaccine;
+      tone = "sage";
+      title = `接种疫苗 · ${item.supplementName || "疫苗"}`;
+      detail = item.note || (item.foodName ? `${item.foodName}` : "已接种");
     } else {
       title = "体温测量";
       detail = `${item.temperatureC || "--"} ℃`;

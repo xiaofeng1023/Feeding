@@ -187,6 +187,8 @@ function summarizeDayLogs(logs) {
     vitaminDDone: false,
     supplementNames: [],
     supplementLabel: "维生素D3",
+    bathCount: 0,
+    bathDone: false,
     latestTempC: null,
     roleCounts: {},
   };
@@ -224,6 +226,9 @@ function summarizeDayLogs(logs) {
         if (sName && !summary.supplementNames.includes(sName)) {
           summary.supplementNames.push(sName);
         }
+      } else if (item.subType === "bath") {
+        summary.bathCount += 1;
+        summary.bathDone = true;
       } else if (item.subType === "temp" && item.temperatureC && summary.latestTempC === null) {
         summary.latestTempC = Number(item.temperatureC);
       }
@@ -692,10 +697,34 @@ function handleDeleteCareLog(db, openid, payload = {}) {
   if (!family) return fail("无访问权限");
   const logId = String(payload.logId || "").trim();
   if (!logId) return fail("缺少记录 ID");
-  const res = db
-    .prepare("DELETE FROM care_logs WHERE _id = ? AND familyId = ?")
-    .run(logId, family._id);
-  if (!res.changes) return fail("记录不存在或无权删除");
+  const existing = db
+    .prepare("SELECT _id, babyId, type, subType, supplementName, dateKey, createdAt FROM care_logs WHERE _id = ? AND familyId = ?")
+    .get(logId, family._id);
+  if (!existing) return fail("记录不存在或无权删除");
+
+  db.prepare("DELETE FROM care_logs WHERE _id = ? AND familyId = ?").run(logId, family._id);
+
+  // 双向联动：在首页删除疫苗流水时，同步删除疫苗接种本中的关联记录
+  if (existing.type === "health" && existing.subType === "vaccine") {
+    let removed = 0;
+    if (logId.startsWith("vac_")) {
+      const vacId = logId.slice(4);
+      removed = db
+        .prepare("DELETE FROM growth_milestones WHERE _id = ? AND familyId = ? AND recordKind = 'vaccine'")
+        .run(vacId, family._id).changes;
+    }
+    if (!removed) {
+      db.prepare(
+        "DELETE FROM growth_milestones WHERE familyId = ? AND babyId = ? AND recordKind = 'vaccine' AND title = ? AND recordDate = ? AND createdAt = ?"
+      ).run(
+        family._id,
+        existing.babyId,
+        existing.supplementName || "",
+        existing.dateKey || "",
+        existing.createdAt
+      );
+    }
+  }
   return ok({ deletedId: logId });
 }
 
@@ -745,6 +774,13 @@ function handleGetAnalytics(db, openid, payload = {}) {
     )
     .all(family._id, baby._id)
     .map(hydrateGrowth);
+
+  const vaccines = db
+    .prepare(
+      "SELECT * FROM growth_milestones WHERE familyId = ? AND babyId = ? AND recordKind = 'vaccine' ORDER BY recordDate DESC, createdAt DESC LIMIT 100"
+    )
+    .all(family._id, baby._id)
+    .map((r) => sanitizeDocForClient(hydrateGrowth(r), openid));
 
   const dayMap = {};
   const dayKeys = [];
@@ -820,6 +856,7 @@ function handleGetAnalytics(db, openid, payload = {}) {
     partnerStats,
     totalLogs7d: logs.length,
     measurements,
+    vaccines,
   });
 }
 
@@ -829,11 +866,83 @@ function handleAddGrowthMilestone(db, openid, payload = {}) {
   const baby = resolveVerifiedBaby(db, family, payload.babyId);
   if (!baby) return fail("未找到当前档案的宝宝信息");
 
+  const recordKind = payload.recordKind === "vaccine" ? "vaccine" : "measurement";
   const rawRecordDate = String(payload.recordDate || "").trim();
   const recordDate = /^\d{4}-\d{2}-\d{2}$/.test(rawRecordDate)
     ? rawRecordDate
     : getBeijingDateKey();
   const myMember = family.members.find((m) => m.openid === openid) || { role: "妈妈" };
+
+  if (recordKind === "vaccine") {
+    const vaccineName = clampText(payload.title || payload.vaccineName, 32);
+    const doseLabel = clampText(payload.milestoneTag || payload.doseLabel || "第1剂", 16) || "第1剂";
+    const reaction = clampText(payload.content || payload.reaction || "状态良好", 24) || "状态良好";
+    if (!vaccineName) {
+      return fail("请选择接种的疫苗名称");
+    }
+
+    const now = Date.now();
+    const doc = {
+      _id: newId(),
+      familyId: family._id,
+      babyId: baby._id,
+      recordKind: "vaccine",
+      recordDate,
+      recordTime: now,
+      ageText: computeAgeLabel(baby.birthDate, recordDate),
+      milestoneTag: doseLabel,
+      title: vaccineName,
+      content: reaction,
+      photoFileIds: [],
+      note: "",
+      authorOpenid: openid,
+      authorRole: myMember.role || "家人",
+      createdAt: now,
+    };
+
+    db.prepare(
+      `INSERT INTO growth_milestones
+       (_id, familyId, babyId, recordKind, recordDate, recordTime, ageText, milestoneTag, title, content, photoFileIdsJson, note, authorOpenid, authorRole, createdAt)
+       VALUES (?, ?, ?, 'vaccine', ?, ?, ?, ?, ?, ?, '[]', '', ?, ?, ?)`
+    ).run(
+      doc._id,
+      doc.familyId,
+      doc.babyId,
+      doc.recordDate,
+      doc.recordTime,
+      doc.ageText,
+      doc.milestoneTag,
+      doc.title,
+      doc.content,
+      doc.authorOpenid,
+      doc.authorRole,
+      doc.createdAt
+    );
+
+    if (payload.syncToCareLog !== false) {
+      const { startTs } = parseDateKeyToRange(recordDate);
+      const logTime = recordDate === getBeijingDateKey(now) ? now : startTs + 10 * 3600 * 1000;
+      db.prepare(
+        `INSERT INTO care_logs
+         (_id, familyId, babyId, type, subType, side, amountMl, durationMin, foodName, allergyStatus, diaperType, poopColor, supplementName, temperatureC, note, recordTime, dateKey, authorOpenid, authorRole, createdAt)
+         VALUES (?, ?, ?, 'health', 'vaccine', '', 0, 0, ?, 'good', 'wet', 'yellow', ?, NULL, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        `vac_${doc._id}`,
+        family._id,
+        baby._id,
+        doseLabel,
+        vaccineName,
+        `${doseLabel} · ${reaction}`,
+        logTime,
+        recordDate,
+        openid,
+        myMember.role || "家人",
+        now
+      );
+    }
+
+    return ok(sanitizeDocForClient(doc, openid));
+  }
 
   const heightCm = payload.heightCm !== undefined && payload.heightCm !== "" ? Number(payload.heightCm) : null;
   const weightKg = payload.weightKg !== undefined && payload.weightKg !== "" ? Number(payload.weightKg) : null;
@@ -914,10 +1023,30 @@ function handleDeleteGrowthMilestone(db, openid, payload = {}) {
   if (!family) return fail("无访问权限");
   const id = String(payload.id || "").trim();
   if (!id) return fail("缺少记录 ID");
-  const res = db
-    .prepare("DELETE FROM growth_milestones WHERE _id = ? AND familyId = ?")
-    .run(id, family._id);
-  if (!res.changes) return fail("记录不存在或无权删除");
+  const existing = db
+    .prepare("SELECT _id, babyId, recordKind, title, recordDate, createdAt FROM growth_milestones WHERE _id = ? AND familyId = ?")
+    .get(id, family._id);
+  if (!existing) return fail("记录不存在或无权删除");
+
+  db.prepare("DELETE FROM growth_milestones WHERE _id = ? AND familyId = ?").run(id, family._id);
+
+  // 删除疫苗记录时，同步清理首页照护流水中关联的那条接种记录
+  if (existing.recordKind === "vaccine") {
+    const byLinkedId = db
+      .prepare("DELETE FROM care_logs WHERE _id = ? AND familyId = ?")
+      .run(`vac_${id}`, family._id);
+    if (!byLinkedId.changes) {
+      db.prepare(
+        "DELETE FROM care_logs WHERE familyId = ? AND babyId = ? AND type = 'health' AND subType = 'vaccine' AND supplementName = ? AND dateKey = ? AND createdAt = ?"
+      ).run(
+        family._id,
+        existing.babyId,
+        existing.title || "",
+        existing.recordDate || "",
+        existing.createdAt
+      );
+    }
+  }
   return ok({ deletedId: id });
 }
 

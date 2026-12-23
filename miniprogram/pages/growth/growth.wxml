@@ -145,6 +145,45 @@
         </view>
       </view>
     </view>
+
+    <!-- 4. 疫苗接种本（免疫规划参考） -->
+    <view class="section-header">
+      <view class="section-title-group">
+        <text class="section-title">疫苗接种本</text>
+        <text wx:if="{{vaccines.length > 0}}" class="vaccine-count-pill tabular">已记 {{vaccines.length}} 剂</text>
+      </view>
+      <view class="add-inline-btn" bindtap="onOpenVaccineDrawer">
+        <image class="add-inline-icon" src="{{icons.plusWarm}}" mode="aspectFit" />
+        <text>记疫苗</text>
+      </view>
+    </view>
+
+    <view wx:if="{{vaccines.length === 0}}" class="surface-card muted-empty">
+      点击右上角「记疫苗」记录每次接种的疫苗名称、剂次与接种后状态，去社区医院核对一目了然
+    </view>
+
+    <view wx:else class="measure-list">
+      <view wx:for="{{vaccines}}" wx:key="_id" class="measure-item surface-card">
+        <view class="vaccine-icon-badge">
+          <image class="vaccine-icon" src="{{icons.vaccine}}" mode="aspectFit" />
+        </view>
+        <view class="measure-main">
+          <view class="measure-date-row">
+            <text class="vaccine-name">{{item.title}}</text>
+            <text class="vaccine-dose-pill">{{item.milestoneTag || '第1剂'}}</text>
+            <text class="role-pill {{item.roleClass}}">{{item.authorRole}}</text>
+          </view>
+          <view class="vaccine-meta-row tabular">
+            <text>{{item.recordDate}}</text>
+            <text wx:if="{{item.ageText}}">· {{item.ageText}}</text>
+            <text wx:if="{{item.content}}">· {{item.content}}</text>
+          </view>
+        </view>
+        <view class="measure-del" data-id="{{item._id}}" bindtap="onDeleteVaccine">
+          <image class="del-icon" src="{{icons.trash}}" mode="aspectFit" />
+        </view>
+      </view>
+    </view>
   </block>
 
   <!-- 新增体格测量抽屉 -->
@@ -200,6 +239,66 @@
 
       <button class="btn-primary" loading="{{submitting}}" bindtap="onSubmitMeasure">
         保存体格数据
+      </button>
+    </view>
+  </view>
+
+  <!-- 新增疫苗接种抽屉 -->
+  <view wx:if="{{vaccineDrawerOpen}}" class="modal-mask" bindtap="onCloseVaccineDrawer">
+    <view class="drawer-sheet" catchtap="noop">
+      <view class="drawer-head">
+        <text class="drawer-title">记录接种疫苗</text>
+        <text class="drawer-close" bindtap="onCloseVaccineDrawer">关闭</text>
+      </view>
+
+      <view class="m-field">
+        <text class="m-label">选择疫苗名称</text>
+        <view class="chip-wall">
+          <view
+            wx:for="{{vaccineOptions}}"
+            wx:key="*this"
+            class="v-chip {{vaccineForm.vaccineName === item ? 'v-chip--active' : ''}}"
+            data-val="{{item}}"
+            bindtap="onPickVaccineName"
+          >{{item}}</view>
+        </view>
+      </view>
+
+      <view class="m-field">
+        <text class="m-label">接种剂次</text>
+        <view class="chip-wall">
+          <view
+            wx:for="{{doseOptions}}"
+            wx:key="*this"
+            class="v-chip {{vaccineForm.doseLabel === item ? 'v-chip--active' : ''}}"
+            data-val="{{item}}"
+            bindtap="onPickVaccineDose"
+          >{{item}}</view>
+        </view>
+      </view>
+
+      <view class="m-field">
+        <text class="m-label">接种日期（自动同步至当日照护流水）</text>
+        <picker mode="date" value="{{vaccineForm.recordDate}}" end="{{todayMaxDate}}" bindchange="onPickVaccineDate">
+          <view class="m-input tabular">{{vaccineForm.recordDate}}</view>
+        </picker>
+      </view>
+
+      <view class="m-field">
+        <text class="m-label">接种后观察状态</text>
+        <view class="chip-wall">
+          <view
+            wx:for="{{reactionOptions}}"
+            wx:key="*this"
+            class="v-chip {{vaccineForm.reaction === item ? 'v-chip--active' : ''}}"
+            data-val="{{item}}"
+            bindtap="onPickVaccineReaction"
+          >{{item}}</view>
+        </view>
+      </view>
+
+      <button class="btn-primary" loading="{{submitting}}" bindtap="onSubmitVaccine">
+        保存疫苗记录
       </button>
     </view>
   </view>

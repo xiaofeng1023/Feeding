@@ -13,6 +13,7 @@ server/data/
 server/backups/
 server/migration/
 database_export-*.json
+scripts/sync-public-github.js
 
 # OS & editor files
 .DS_Store
