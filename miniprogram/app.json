@@ -1,0 +1,38 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/growth/growth",
+    "pages/family/family"
+  ],
+  "tabBar": {
+    "custom": true,
+    "color": "#75685E",
+    "selectedColor": "#D97757",
+    "backgroundColor": "#FFFDF9",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "今日照护"
+      },
+      {
+        "pagePath": "pages/growth/growth",
+        "text": "成长曲线"
+      },
+      {
+        "pagePath": "pages/family/family",
+        "text": "宝宝档案"
+      }
+    ]
+  },
+  "window": {
+    "navigationBarBackgroundColor": "#FAF6F0",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "小芽成长记",
+    "backgroundColor": "#FAF6F0",
+    "backgroundTextStyle": "dark",
+    "enablePullDownRefresh": true
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

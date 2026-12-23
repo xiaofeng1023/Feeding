@@ -1,0 +1,206 @@
+<view class="page-shell">
+  <view wx:if="{{!hasFamily}}" class="empty-box">
+    <view class="empty-title">尚未创建宝宝档案</view>
+    <view class="empty-desc">请先前往「今日照护」创建或加入宝宝家庭</view>
+  </view>
+
+  <block wx:else>
+    <!-- 1. 近 7 日喂养与睡眠趋势 -->
+    <view class="surface-card">
+      <view class="card-head-row">
+        <view>
+          <text class="card-title">近 7 日照护节律</text>
+          <text class="card-sub">{{currentBaby.name}} · 每日趋势对比</text>
+        </view>
+        <view class="mini-seg">
+          <view
+            class="mini-seg-item {{chartMetric === 'breast' ? 'mini-seg-item--active' : ''}}"
+            data-metric="breast"
+            bindtap="onSwitchChartMetric"
+          >亲喂分</view>
+          <view
+            class="mini-seg-item {{chartMetric === 'milk' ? 'mini-seg-item--active' : ''}}"
+            data-metric="milk"
+            bindtap="onSwitchChartMetric"
+          >瓶喂ml</view>
+          <view
+            class="mini-seg-item {{chartMetric === 'sleep' ? 'mini-seg-item--active' : ''}}"
+            data-metric="sleep"
+            bindtap="onSwitchChartMetric"
+          >睡眠h</view>
+        </view>
+      </view>
+
+      <view class="bars-stage">
+        <view wx:for="{{barItems}}" wx:key="dateKey" class="bar-col">
+          <text class="bar-val tabular">{{item.displayValue}}</text>
+          <view class="bar-track">
+            <view
+              class="bar-fill {{chartMetric === 'sleep' ? 'bar-fill--sage' : 'bar-fill--apricot'}}"
+              style="height: {{item.heightPct}}%;"
+            ></view>
+          </view>
+          <text class="bar-date tabular">{{item.shortLabel}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 2. 爸妈协同守护贡献卡 -->
+    <view class="surface-card card-gap">
+      <view class="card-head-row">
+        <view>
+          <text class="card-title">爸妈协同守护足迹</text>
+          <text class="card-sub">近 7 日共记录 {{totalLogs7d}} 次照护，每一份分担都算数</text>
+        </view>
+        <image class="head-icon" src="{{icons.users}}" mode="aspectFit" />
+      </view>
+
+      <view wx:if="{{partnerStats.length === 0}}" class="muted-empty">
+        完成日常喂养、哄睡或换尿布记录后，这里会展示爸妈共同守护统计
+      </view>
+
+      <view wx:else class="partner-list">
+        <view wx:for="{{partnerStats}}" wx:key="role" class="partner-row">
+          <view class="partner-top">
+            <view class="partner-left">
+              <text class="role-pill {{item.roleClass}}">{{item.role}}</text>
+              <text class="partner-detail">喂养 {{item.feeding}} · 睡眠 {{item.sleep}} · 尿布 {{item.diaper}}</text>
+            </view>
+            <text class="partner-pct tabular">{{item.total}}次 ({{item.percent}}%)</text>
+          </view>
+          <view class="partner-progress-bg">
+            <view
+              class="partner-progress-fill {{item.role === '爸爸' ? 'partner-progress-fill--sage' : ''}}"
+              style="width: {{item.percent}}%;"
+            ></view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 3. 儿保体格生长曲线 -->
+    <view class="section-header">
+      <text class="section-title">体格发育曲线（儿保参考）</text>
+      <view class="add-inline-btn" bindtap="onOpenMeasureDrawer">
+        <image class="add-inline-icon" src="{{icons.plusWarm}}" mode="aspectFit" />
+        <text>新增测量</text>
+      </view>
+    </view>
+
+    <view class="surface-card">
+      <view class="latest-metrics">
+        <view
+          class="metric-box {{growthMetric === 'weightKg' ? 'metric-box--active' : ''}}"
+          data-gmetric="weightKg"
+          bindtap="onSwitchGrowthMetric"
+        >
+          <text class="metric-lbl">最新体重</text>
+          <text class="metric-val tabular">{{latestMeasure.weightKg || '--'}}<text class="metric-unit">kg</text></text>
+        </view>
+        <view
+          class="metric-box {{growthMetric === 'heightCm' ? 'metric-box--active' : ''}}"
+          data-gmetric="heightCm"
+          bindtap="onSwitchGrowthMetric"
+        >
+          <text class="metric-lbl">最新身长/高</text>
+          <text class="metric-val tabular">{{latestMeasure.heightCm || '--'}}<text class="metric-unit">cm</text></text>
+        </view>
+        <view
+          class="metric-box {{growthMetric === 'headCm' ? 'metric-box--active' : ''}}"
+          data-gmetric="headCm"
+          bindtap="onSwitchGrowthMetric"
+        >
+          <text class="metric-lbl">最新头围</text>
+          <text class="metric-val tabular">{{latestMeasure.headCm || '--'}}<text class="metric-unit">cm</text></text>
+        </view>
+      </view>
+
+      <view wx:if="{{trendSvgUri}}" class="curve-stage">
+        <image class="curve-img" src="{{trendSvgUri}}" mode="widthFix" />
+        <view wx:if="{{curvePointCount === 1}}" class="single-point-tip">当前仅有 1 个测量点，再记录一次近期儿保或居家测量即可连成变化曲线</view>
+      </view>
+      <view wx:else class="muted-empty">
+        点击右上角「新增测量」记录每次儿保或居家称重数据，自动绘制专属生长曲线
+      </view>
+    </view>
+
+    <!-- 历史体格记录列表 -->
+    <view wx:if="{{measurementsDesc.length > 0}}" class="measure-list">
+      <view wx:for="{{measurementsDesc}}" wx:key="_id" class="measure-item surface-card">
+        <view class="measure-main">
+          <view class="measure-date-row">
+            <text class="measure-date tabular">{{item.recordDate}}</text>
+            <text wx:if="{{item.ageText}}" class="measure-age">{{item.ageText}}</text>
+            <text class="role-pill {{item.roleClass}}">{{item.authorRole}}</text>
+          </view>
+          <view class="measure-nums tabular">
+            <text wx:if="{{item.weightKg}}">体重 {{item.weightKg}}kg{{item.weightDelta !== null ? ' (' + (item.weightDelta >= 0 ? '+' : '') + item.weightDelta + ')' : ''}}</text>
+            <text wx:if="{{item.heightCm}}">身长 {{item.heightCm}}cm{{item.heightDelta !== null ? ' (' + (item.heightDelta >= 0 ? '+' : '') + item.heightDelta + ')' : ''}}</text>
+            <text wx:if="{{item.headCm}}">头围 {{item.headCm}}cm</text>
+          </view>
+          <text wx:if="{{item.note}}" class="measure-note">{{item.note}}</text>
+        </view>
+        <view class="measure-del" data-id="{{item._id}}" bindtap="onDeleteMeasure">
+          <image class="del-icon" src="{{icons.trash}}" mode="aspectFit" />
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 新增体格测量抽屉 -->
+  <view wx:if="{{measureDrawerOpen}}" class="modal-mask" bindtap="onCloseMeasureDrawer">
+    <view class="drawer-sheet" catchtap="noop">
+      <view class="drawer-head">
+        <text class="drawer-title">记录体格生长指标</text>
+        <text class="drawer-close" bindtap="onCloseMeasureDrawer">关闭</text>
+      </view>
+
+      <view class="m-field">
+        <text class="m-label">测量日期</text>
+        <picker mode="date" value="{{measureForm.recordDate}}" end="{{todayMaxDate}}" bindchange="onPickMeasureDate">
+          <view class="m-input tabular">{{measureForm.recordDate}}</view>
+        </picker>
+      </view>
+
+      <view class="m-grid-three">
+        <view class="m-field m-third">
+          <text class="m-label">体重 (kg)</text>
+          <input
+            class="m-input tabular"
+            type="digit"
+            placeholder="如 6.85"
+            value="{{measureForm.weightKg}}"
+            data-field="weightKg"
+            bindinput="onMeasureInput"
+          />
+        </view>
+        <view class="m-field m-third">
+          <text class="m-label">身长/高 (cm)</text>
+          <input
+            class="m-input tabular"
+            type="digit"
+            placeholder="如 65.5"
+            value="{{measureForm.heightCm}}"
+            data-field="heightCm"
+            bindinput="onMeasureInput"
+          />
+        </view>
+        <view class="m-field m-third">
+          <text class="m-label">头围 (cm)</text>
+          <input
+            class="m-input tabular"
+            type="digit"
+            placeholder="如 42.0"
+            value="{{measureForm.headCm}}"
+            data-field="headCm"
+            bindinput="onMeasureInput"
+          />
+        </view>
+      </view>
+
+      <button class="btn-primary" loading="{{submitting}}" bindtap="onSubmitMeasure">
+        保存体格数据
+      </button>
+    </view>
+  </view>
+</view>

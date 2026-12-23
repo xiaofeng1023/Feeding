@@ -1,0 +1,203 @@
+<view class="page-shell">
+  <view wx:if="{{!hasFamily}}" class="empty-box">
+    <view class="empty-title">尚未创建或加入宝宝家庭</view>
+    <view class="empty-desc">请先在「今日照护」创建宝宝档案或输入邀请码加入</view>
+  </view>
+
+  <block wx:else>
+    <!-- 1. 多宝切换与当前宝宝档案卡 -->
+    <view class="surface-card">
+      <view class="baby-tabs-row">
+        <view class="baby-pills">
+          <view
+            wx:for="{{babies}}"
+            wx:key="_id"
+            class="baby-switch-pill {{currentBaby._id === item._id ? 'baby-switch-pill--active' : ''}}"
+            data-id="{{item._id}}"
+            bindtap="onSwitchBaby"
+          >{{item.name}}</view>
+        </view>
+        <view class="add-baby-link" bindtap="onOpenAddBabyDrawer">+ 添加二宝</view>
+      </view>
+
+      <view class="profile-main">
+        <view class="avatar-edit-box">
+          <image
+            class="profile-avatar"
+            src="{{icons.babyAvatar}}"
+            mode="aspectFill"
+          />
+        </view>
+
+        <view class="profile-info">
+          <view class="profile-name-row">
+            <text class="profile-name serif-title">{{currentBaby.name}}</text>
+            <text class="gender-tag">{{currentBaby.gender === 'boy' ? '男宝' : '女宝'}}</text>
+          </view>
+          <text class="profile-sub tabular">生日：{{currentBaby.birthDate}}（{{babyAgeText}}）</text>
+          <text wx:if="{{currentBaby.birthWeightKg || currentBaby.birthHeightCm}}" class="profile-sub tabular">出生体格：{{currentBaby.birthWeightKg ? currentBaby.birthWeightKg + 'kg ' : ''}}{{currentBaby.birthHeightCm ? currentBaby.birthHeightCm + 'cm' : ''}}</text>
+        </view>
+
+        <view class="edit-btn" bindtap="onOpenEditBabyDrawer">编辑</view>
+      </view>
+    </view>
+
+    <!-- 2. 多设备数据同步码 -->
+    <view class="surface-card card-gap invite-card">
+      <view class="invite-head">
+        <view>
+          <text class="invite-title">多设备数据同步</text>
+          <text class="invite-desc">在另一部手机输入 6 位同步码，即可实时同步喂奶、睡眠、尿布与体格曲线数据</text>
+        </view>
+      </view>
+
+      <view class="code-showcase">
+        <view>
+          <text class="code-caption">6 位数据同步码</text>
+          <text class="code-digits tabular">{{family.inviteCode}}</text>
+        </view>
+        <view class="code-actions">
+          <view class="code-btn" bindtap="onCopyInviteCode">复制同步码</view>
+          <view class="code-refresh" bindtap="onRegenCode">
+            <image class="refresh-icon" src="{{icons.refresh}}" mode="aspectFit" />
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 3. 记录人身份标签设置 -->
+    <view class="surface-card card-gap">
+      <view class="section-inline-head">
+        <text class="card-h">我的记录人标签</text>
+        <text class="card-hint">点击切换保存记录时标记的照护人身份</text>
+      </view>
+      <view class="role-grid">
+        <view
+          wx:for="{{roleOptions}}"
+          wx:key="*this"
+          class="role-option {{myMember.role === item ? 'role-option--active' : ''}}"
+          data-role="{{item}}"
+          bindtap="onChangeMyRole"
+        >{{item}}</view>
+      </view>
+
+      <view class="members-divider"></view>
+      <text class="card-h">已同步设备成员 ({{family.members.length}})</text>
+      <view class="member-list">
+        <view wx:for="{{family.members}}" wx:key="memberKey" class="member-row">
+          <view class="member-left">
+            <text class="role-pill {{item.roleClass}}">{{item.role}}</text>
+            <text class="member-note">{{item.isCreator ? '建档设备' : '已同步设备'}}{{item.isMe ? '（当前）' : ''}}</text>
+          </view>
+          <text class="member-status">数据已同步</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 4. 输入其他档案同步码入口 -->
+    <view class="join-other-box" bindtap="onOpenJoinOtherDrawer">
+      已有 6 位数据同步码？点此输入并切换同步档案
+    </view>
+  </block>
+
+  <!-- 编辑 / 新增宝宝档案抽屉 -->
+  <view wx:if="{{babyDrawerOpen}}" class="modal-mask" bindtap="onCloseBabyDrawer">
+    <view class="drawer-sheet" catchtap="noop">
+      <view class="drawer-head">
+        <text class="drawer-title">{{babyForm.babyId ? '编辑宝宝档案' : '添加新宝宝档案'}}</text>
+        <text class="drawer-close" bindtap="onCloseBabyDrawer">关闭</text>
+      </view>
+
+      <view class="bf-group">
+        <text class="bf-label">宝宝昵称 / 姓名</text>
+        <input
+          class="bf-input"
+          placeholder="请输入宝宝昵称"
+          value="{{babyForm.name}}"
+          data-field="name"
+          bindinput="onBabyFormInput"
+        />
+      </view>
+
+      <view class="bf-row">
+        <view class="bf-group bf-half">
+          <text class="bf-label">性别</text>
+          <view class="gender-switch">
+            <view
+              class="g-opt {{babyForm.gender === 'girl' ? 'g-opt--active' : ''}}"
+              data-gender="girl"
+              bindtap="onPickBabyGender"
+            >女宝</view>
+            <view
+              class="g-opt {{babyForm.gender === 'boy' ? 'g-opt--active' : ''}}"
+              data-gender="boy"
+              bindtap="onPickBabyGender"
+            >男宝</view>
+          </view>
+        </view>
+
+        <view class="bf-group bf-half">
+          <text class="bf-label">出生日期</text>
+          <picker mode="date" value="{{babyForm.birthDate}}" end="{{todayMaxDate}}" bindchange="onPickBabyBirth">
+            <view class="bf-input tabular">{{babyForm.birthDate}}</view>
+          </picker>
+        </view>
+      </view>
+
+      <view class="bf-row">
+        <view class="bf-group bf-half">
+          <text class="bf-label">出生体重 kg（选填）</text>
+          <input
+            class="bf-input tabular"
+            type="digit"
+            placeholder="如 3.30"
+            value="{{babyForm.birthWeightKg}}"
+            data-field="birthWeightKg"
+            bindinput="onBabyFormInput"
+          />
+        </view>
+        <view class="bf-group bf-half">
+          <text class="bf-label">出生身长 cm（选填）</text>
+          <input
+            class="bf-input tabular"
+            type="digit"
+            placeholder="如 50.0"
+            value="{{babyForm.birthHeightCm}}"
+            data-field="birthHeightCm"
+            bindinput="onBabyFormInput"
+          />
+        </view>
+      </view>
+
+      <button class="btn-primary" loading="{{submitting}}" bindtap="onSubmitBabyForm">
+        保存宝宝档案
+      </button>
+    </view>
+  </view>
+
+  <!-- 输入数据同步码抽屉 -->
+  <view wx:if="{{joinDrawerOpen}}" class="modal-mask" bindtap="onCloseJoinDrawer">
+    <view class="drawer-sheet" catchtap="noop">
+      <view class="drawer-head">
+        <text class="drawer-title">输入 6 位数据同步码</text>
+        <text class="drawer-close" bindtap="onCloseJoinDrawer">关闭</text>
+      </view>
+
+      <view class="bf-group">
+        <text class="bf-label">已建档设备的 6 位数字同步码</text>
+        <input
+          class="bf-input bf-code-input tabular"
+          type="number"
+          maxlength="6"
+          placeholder="请输入 6 位同步码"
+          value="{{joinOtherCode}}"
+          bindinput="onInputJoinOtherCode"
+        />
+      </view>
+
+      <button class="btn-primary" loading="{{submitting}}" bindtap="onSubmitJoinOther">
+        确认同步档案
+      </button>
+    </view>
+  </view>
+</view>

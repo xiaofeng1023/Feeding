@@ -1,0 +1,17 @@
+{
+  "name": "feeding-gcp-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted Node.js + SQLite backend for Xiaoya Baby Growth Mini Program on GCP VM",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "import": "node scripts/import-cloudbase.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# WeChat DevTools local / private config
+project.private.config.json
+.cloudbase/
+
+# Self-hosted server secrets & local database / exports
+server/.env
+server/.gcs-backup-key.json
+server/data/
+server/backups/
+server/migration/
+database_export-*.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

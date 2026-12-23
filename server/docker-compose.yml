@@ -1,0 +1,35 @@
+services:
+  app:
+    build: .
+    container_name: feeding-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=3000
+      - DB_PATH=/app/data/feeding.db
+    volumes:
+      - ./data:/app/data
+      - ./migration:/app/migration:ro
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: feeding-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:

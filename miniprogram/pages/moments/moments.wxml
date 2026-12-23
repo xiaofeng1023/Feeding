@@ -1,0 +1,152 @@
+<view class="page-shell">
+  <view wx:if="{{!hasFamily}}" class="empty-box">
+    <view class="empty-title">尚未创建宝宝档案</view>
+    <view class="empty-desc">请先在「今日照护」创建或加入宝宝家庭</view>
+  </view>
+
+  <block wx:else>
+    <!-- 纪念册刊头 -->
+    <view class="album-hero surface-card">
+      <view class="album-hero-top">
+        <view>
+          <text class="album-kicker">留给未来的时光胶囊</text>
+          <view class="album-title serif-title">{{currentBaby.name}}的成长纪念册</view>
+          <text class="album-sub">已珍藏 {{milestones.length}} 个重要成长节点</text>
+        </view>
+        <view class="record-fab" bindtap="onOpenMilestoneDrawer">
+          <image class="fab-icon" src="{{icons.camera}}" mode="aspectFit" />
+          <text>记第一次</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{milestones.length === 0}}" class="empty-box empty-gap">
+      <view class="empty-title">记录宝宝的「人生第一次」</view>
+      <view class="empty-desc">第一次微笑、第一次翻身、第一颗小乳牙……拍下照片写一句爸爸妈妈的话吧</view>
+    </view>
+
+    <!-- 时间轴列表 -->
+    <view wx:else class="moment-rail">
+      <view wx:for="{{milestones}}" wx:key="_id" class="moment-node">
+        <view class="rail-line-col">
+          <view class="rail-dot"></view>
+          <view class="rail-stem"></view>
+        </view>
+
+        <view class="moment-card surface-card">
+          <view class="moment-meta-top">
+            <view class="moment-tag-badge">
+              <image class="sparkle-icon" src="{{icons.sparkle}}" mode="aspectFit" />
+              <text>{{item.milestoneTag || '成长瞬间'}}</text>
+            </view>
+            <text class="moment-age tabular">{{item.ageText}} · {{item.recordDate}}</text>
+          </view>
+
+          <view class="moment-heading serif-title">{{item.title}}</view>
+          <view wx:if="{{item.content}}" class="moment-copy">{{item.content}}</view>
+
+          <view
+            wx:if="{{item.displayPhotos && item.displayPhotos.length > 0}}"
+            class="photo-grid {{item.displayPhotos.length === 1 ? 'photo-grid--single' : ''}}"
+          >
+            <image
+              wx:for="{{item.displayPhotos}}"
+              wx:for-item="photo"
+              wx:key="*this"
+              class="moment-photo {{item.displayPhotos.length === 1 ? 'moment-photo--single' : ''}}"
+              src="{{photo}}"
+              mode="aspectFill"
+              lazy-load="true"
+              show-menu-by-longpress="true"
+              data-urls="{{item.displayPhotos}}"
+              data-current="{{photo}}"
+              bindtap="onPreviewPhoto"
+            />
+          </view>
+
+          <view class="moment-footer">
+            <text class="role-pill {{item.roleClass}}">{{item.authorRole}}写下</text>
+            <view class="moment-del" data-id="{{item._id}}" bindtap="onDeleteMilestone">
+              <image class="del-icon" src="{{icons.trash}}" mode="aspectFit" />
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 新增成长里程碑抽屉 -->
+  <view wx:if="{{drawerOpen}}" class="modal-mask" bindtap="onCloseDrawer">
+    <view class="drawer-sheet" catchtap="noop">
+      <view class="drawer-head">
+        <text class="drawer-title">珍藏成长里程碑</text>
+        <text class="drawer-close" bindtap="onCloseDrawer">关闭</text>
+      </view>
+
+      <text class="f-label">选择「人生第一次」标签</text>
+      <view class="tag-wall">
+        <view
+          wx:for="{{presetTags}}"
+          wx:key="*this"
+          class="tag-chip {{form.milestoneTag === item ? 'tag-chip--active' : ''}}"
+          data-tag="{{item}}"
+          bindtap="onPickTag"
+        >{{item}}</view>
+      </view>
+
+      <view class="f-row">
+        <view class="f-group f-half">
+          <text class="f-label">发生日期</text>
+          <picker mode="date" value="{{form.recordDate}}" end="{{todayMaxDate}}" bindchange="onPickDate">
+            <view class="f-input tabular">{{form.recordDate}}</view>
+          </picker>
+        </view>
+        <view class="f-group f-half">
+          <text class="f-label">当日宝宝月龄</text>
+          <view class="f-age-preview tabular">{{previewAgeText}}</view>
+        </view>
+      </view>
+
+      <view class="f-group">
+        <text class="f-label">纪念标题</text>
+        <input
+          class="f-input"
+          placeholder="例如：自己努力翻过身来啦"
+          value="{{form.title}}"
+          data-field="title"
+          bindinput="onFormInput"
+        />
+      </view>
+
+      <view class="f-group">
+        <text class="f-label">爸爸妈妈寄语</text>
+        <textarea
+          class="f-textarea"
+          maxlength="300"
+          placeholder="写下这一刻的心情，留给长大后的宝宝翻看..."
+          value="{{form.content}}"
+          data-field="content"
+          bindinput="onFormInput"
+        />
+      </view>
+
+      <view class="f-group">
+        <text class="f-label">纪念照片（最多 6 张，自动原图云端保存）</text>
+        <view class="upload-grid">
+          <view wx:for="{{localPhotos}}" wx:key="*this" class="upload-thumb-wrap">
+            <image class="upload-thumb" src="{{item}}" mode="aspectFill" />
+            <view class="upload-remove" data-idx="{{index}}" bindtap="onRemovePhoto">×</view>
+          </view>
+          <view wx:if="{{localPhotos.length < 6}}" class="upload-add-tile" bindtap="onChoosePhotos">
+            <image class="upload-cam-icon" src="{{icons.camera}}" mode="aspectFit" />
+            <text class="upload-add-txt">添加照片</text>
+          </view>
+        </view>
+      </view>
+
+      <button class="btn-primary" loading="{{submitting}}" bindtap="onSubmitMilestone">
+        存入成长纪念册
+      </button>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,664 @@
+<view class="page-shell">
+  <!-- 首次进入：创建宝宝家庭 / 邀请码加入双模式引导 -->
+  <block wx:if="{{loaded && !hasFamily}}">
+    <view class="onboard-hero surface-card">
+      <view class="onboard-badge">婴幼儿喂养与生长记录工具</view>
+      <view class="onboard-title serif-title">欢迎使用小芽成长记</view>
+      <view class="onboard-desc">
+        专注宝宝每日喂奶量、亲喂计时、睡眠时长、尿布状态与体格发育曲线的快捷记录。
+      </view>
+
+      <view class="mode-tabs">
+        <view
+          class="mode-tab {{onboardMode === 'create' ? 'mode-tab--active' : ''}}"
+          data-mode="create"
+          bindtap="onSwitchOnboardMode"
+        >新建宝宝档案</view>
+        <view
+          class="mode-tab {{onboardMode === 'join' ? 'mode-tab--active' : ''}}"
+          data-mode="join"
+          bindtap="onSwitchOnboardMode"
+        >输入同步码</view>
+      </view>
+
+      <!-- 创建家庭与宝宝 -->
+      <view wx:if="{{onboardMode === 'create'}}" class="form-stack">
+        <view class="field-group">
+          <text class="field-label">我是宝宝的</text>
+          <view class="chip-row">
+            <view
+              wx:for="{{roleOptions}}"
+              wx:key="*this"
+              class="choice-chip {{createForm.role === item ? 'choice-chip--active' : ''}}"
+              data-role="{{item}}"
+              bindtap="onPickCreateRole"
+            >{{item}}</view>
+          </view>
+        </view>
+
+        <view class="field-group">
+          <text class="field-label">宝宝昵称 / 小名</text>
+          <input
+            class="field-input"
+            placeholder="例如：小糯米、团团"
+            value="{{createForm.name}}"
+            data-field="name"
+            bindinput="onCreateInput"
+          />
+        </view>
+
+        <view class="field-row-two">
+          <view class="field-group field-half">
+            <text class="field-label">宝宝性别</text>
+            <view class="chip-row">
+              <view
+                class="choice-chip choice-chip--flex {{createForm.gender === 'girl' ? 'choice-chip--active' : ''}}"
+                data-gender="girl"
+                bindtap="onPickCreateGender"
+              >女宝</view>
+              <view
+                class="choice-chip choice-chip--flex {{createForm.gender === 'boy' ? 'choice-chip--active' : ''}}"
+                data-gender="boy"
+                bindtap="onPickCreateGender"
+              >男宝</view>
+            </view>
+          </view>
+
+          <view class="field-group field-half">
+            <text class="field-label">出生日期</text>
+            <picker mode="date" value="{{createForm.birthDate}}" bindchange="onCreateBirthChange">
+              <view class="field-picker tabular">{{createForm.birthDate}}</view>
+            </picker>
+          </view>
+        </view>
+
+        <view class="field-row-two">
+          <view class="field-group field-half">
+            <text class="field-label">出生体重 kg（选填）</text>
+            <input
+              class="field-input tabular"
+              type="digit"
+              placeholder="如 3.25"
+              value="{{createForm.birthWeightKg}}"
+              data-field="birthWeightKg"
+              bindinput="onCreateInput"
+            />
+          </view>
+          <view class="field-group field-half">
+            <text class="field-label">出生身长 cm（选填）</text>
+            <input
+              class="field-input tabular"
+              type="digit"
+              placeholder="如 50.0"
+              value="{{createForm.birthHeightCm}}"
+              data-field="birthHeightCm"
+              bindinput="onCreateInput"
+            />
+          </view>
+        </view>
+
+        <button class="btn-primary submit-gap" loading="{{submitting}}" bindtap="onSubmitCreateFamily">
+          开启宝宝成长记录
+        </button>
+      </view>
+
+      <!-- 输入 6 位数据同步码 -->
+      <view wx:else class="form-stack">
+        <view class="field-group">
+          <text class="field-label">6 位数据同步码（在已建档设备的「宝宝档案」页查看）</text>
+          <input
+            class="field-input field-input--code tabular"
+            type="number"
+            maxlength="6"
+            placeholder="输入 6 位数字同步码"
+            value="{{joinForm.inviteCode}}"
+            data-field="inviteCode"
+            bindinput="onJoinInput"
+          />
+        </view>
+
+        <view class="field-group">
+          <text class="field-label">当前记录人标签</text>
+          <view class="chip-row">
+            <view
+              wx:for="{{roleOptions}}"
+              wx:key="*this"
+              class="choice-chip {{joinForm.role === item ? 'choice-chip--active' : ''}}"
+              data-role="{{item}}"
+              bindtap="onPickJoinRole"
+            >{{item}}</view>
+          </view>
+        </view>
+
+        <button class="btn-primary submit-gap" loading="{{submitting}}" bindtap="onSubmitJoinFamily">
+          同步宝宝档案
+        </button>
+      </view>
+    </view>
+  </block>
+
+  <!-- 已加入家庭：今日照护主工作台 -->
+  <block wx:if="{{hasFamily && currentBaby}}">
+    <!-- 1. 宝宝顶部档案卡 -->
+    <view class="baby-banner surface-card">
+      <view class="baby-banner-main">
+        <image
+          class="baby-avatar"
+          src="{{icons.babyAvatar}}"
+          mode="aspectFill"
+          bindtap="onGoFamilyPage"
+        />
+        <view class="baby-meta" bindtap="onGoFamilyPage">
+          <view class="baby-name-row">
+            <text class="baby-name serif-title">{{currentBaby.name}}</text>
+            <text class="baby-age-pill tabular">{{babyAge.fullText}}</text>
+          </view>
+          <view class="baby-family-row">
+            <image class="mini-icon" src="{{icons.users}}" mode="aspectFit" />
+            <text class="baby-family-text">{{familyMembersText}} · 我的身份：{{myMember.role}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 实时亲喂计时横幅（正在亲喂计时中显示） -->
+      <view wx:if="{{activeBreastActive}}" class="live-timer-bar live-timer-bar--apricot">
+        <view class="live-timer-top">
+          <view class="live-timer-left">
+            <view class="pulse-dot pulse-dot--apricot {{activeBreastPaused ? 'pulse-dot--paused' : ''}}"></view>
+            <text class="live-timer-text live-timer-text--apricot tabular">{{activeBreastStatusText}}</text>
+          </view>
+          <text class="timer-cancel" bindtap="onCancelBreastTimer">取消</text>
+        </view>
+        <view class="breast-timer-controls">
+          <view class="timer-sub-btn" bindtap="onTogglePauseBreastTimer">{{activeBreastPaused ? '继续亲喂' : '暂停拍嗝'}}</view>
+          <view class="timer-sub-btn" bindtap="onSwitchBreastTimerSide">换{{activeBreastSide === 'left' ? '右侧' : '左侧'}}继续</view>
+          <view class="timer-finish-btn timer-finish-btn--apricot" bindtap="onFinishBreastTimer">喂完保存</view>
+        </view>
+      </view>
+
+      <!-- 实时哄睡计时横幅（正在计时中显示） -->
+      <view wx:if="{{activeSleepStartTs}}" class="live-timer-bar">
+        <view class="live-timer-left">
+          <view class="pulse-dot"></view>
+          <text class="live-timer-text tabular">宝宝正在安睡 · 已睡 {{activeSleepElapsedText}}</text>
+        </view>
+        <view class="live-timer-actions">
+          <text class="timer-cancel" bindtap="onCancelSleepTimer">取消</text>
+          <view class="timer-finish-btn" bindtap="onFinishSleepTimer">醒来保存</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 2. 爸妈换班交接看板 -->
+    <view class="handoff-card surface-card">
+      <view class="handoff-head">
+        <text class="handoff-title">爸妈交接看板</text>
+        <text class="handoff-hint">接手带娃一眼掌握当前节律</text>
+      </view>
+
+      <view class="handoff-grid">
+        <view class="handoff-cell" data-type="feeding" bindtap="onOpenDrawer">
+          <text class="handoff-label">距上次喂养</text>
+          <text class="handoff-val tabular">{{handoff.feedAgo}}</text>
+          <text class="handoff-sub">{{handoff.feedSub}}</text>
+        </view>
+        <view class="handoff-divider"></view>
+        <view class="handoff-cell" data-type="sleep" bindtap="onOpenDrawer">
+          <text class="handoff-label">距上次睡眠</text>
+          <text class="handoff-val tabular">{{handoff.sleepAgo}}</text>
+          <text class="handoff-sub">{{handoff.sleepSub}}</text>
+        </view>
+        <view class="handoff-divider"></view>
+        <view class="handoff-cell" data-type="diaper" bindtap="onOpenDrawer">
+          <text class="handoff-label">距上次尿布</text>
+          <text class="handoff-val tabular">{{handoff.diaperAgo}}</text>
+          <text class="handoff-sub">{{handoff.diaperSub}}</text>
+        </view>
+      </view>
+
+      <view class="vd-strip">
+        <view class="vd-left">
+          <image
+            class="vd-icon"
+            src="{{todaySummary.vitaminDDone ? icons.shield : icons.shieldMuted}}"
+            mode="aspectFit"
+          />
+          <text class="vd-text">{{todaySummary.vitaminDDone ? '今日' + (todaySummary.supplementLabel || '维生素D3') + ' 已补充' : '今日维生素 D3 / AD 尚未打卡'}}</text>
+        </view>
+        <view
+          wx:if="{{!todaySummary.vitaminDDone}}"
+          class="vd-btn"
+          bindtap="onQuickCheckVitaminD"
+        >一键打卡</view>
+        <text wx:else class="vd-done-tag">已完成</text>
+      </view>
+    </view>
+
+    <!-- 3. 单手 3 秒极速记录大热区 -->
+    <view class="section-header">
+      <text class="section-title">单手极速记录</text>
+      <text class="section-sub">点击自动记忆上次习惯数值</text>
+    </view>
+
+    <view class="quick-grid">
+      <view class="quick-btn quick-btn--apricot" data-type="feeding" bindtap="onOpenDrawer">
+        <view class="quick-icon-wrap quick-icon-wrap--apricot">
+          <image class="quick-icon" src="{{icons.bottle}}" mode="aspectFit" />
+        </view>
+        <view class="quick-info">
+          <text class="quick-name">记喂养</text>
+          <text class="quick-caption tabular">{{activeBreastActive ? '亲喂计时 ' + activeBreastMMSS : '亲喂 / 瓶喂 / 辅食'}}</text>
+        </view>
+      </view>
+
+      <view class="quick-btn quick-btn--sage" data-type="sleep" bindtap="onOpenDrawer">
+        <view class="quick-icon-wrap quick-icon-wrap--sage">
+          <image class="quick-icon" src="{{icons.moon}}" mode="aspectFit" />
+        </view>
+        <view class="quick-info">
+          <text class="quick-name">记睡眠</text>
+          <text class="quick-caption">{{activeSleepStartTs ? '计时进行中' : '计时 / 补记小睡'}}</text>
+        </view>
+      </view>
+
+      <view class="quick-btn quick-btn--amber" data-type="diaper" bindtap="onOpenDrawer">
+        <view class="quick-icon-wrap quick-icon-wrap--amber">
+          <image class="quick-icon" src="{{icons.droplet}}" mode="aspectFit" />
+        </view>
+        <view class="quick-info">
+          <text class="quick-name">换尿布</text>
+          <text class="quick-caption">嘘嘘 / 便便性状</text>
+        </view>
+      </view>
+
+      <view class="quick-btn quick-btn--clay" data-type="health" bindtap="onOpenDrawer">
+        <view class="quick-icon-wrap quick-icon-wrap--clay">
+          <image class="quick-icon" src="{{icons.shieldMuted}}" mode="aspectFit" />
+        </view>
+        <view class="quick-info">
+          <text class="quick-name">营养与体温</text>
+          <text class="quick-caption">维D / AD / 测体温</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 4. 今日照护概览与时间轴 -->
+    <view class="date-bar">
+      <view class="date-arrow" data-delta="-1" bindtap="onShiftDate">
+        <image class="arrow-icon" src="{{icons.chevronLeft}}" mode="aspectFit" />
+      </view>
+      <picker mode="date" value="{{dateKey}}" end="{{todayMaxDate}}" bindchange="onPickDate">
+        <view class="date-center-group">
+          <view class="date-current tabular">{{dateFriendly}}</view>
+          <view wx:if="{{!isToday}}" class="back-today-pill" catchtap="onBackToToday">回到今天</view>
+        </view>
+      </picker>
+      <view class="date-arrow {{isToday ? 'date-arrow--disabled' : ''}}" data-delta="1" bindtap="onShiftDate">
+        <image class="arrow-icon" src="{{icons.chevronRight}}" mode="aspectFit" />
+      </view>
+    </view>
+
+    <view class="summary-strip surface-card">
+      <view wx:if="{{todaySummary.totalMilkMl === 0 && todaySummary.breastCount > 0}}" class="sum-item">
+        <text class="sum-num tabular">{{todaySummary.breastMinutes}}<text class="sum-unit">分钟</text></text>
+        <text class="sum-lbl">母乳亲喂 ({{todaySummary.breastCount}}次)</text>
+      </view>
+      <view wx:else class="sum-item">
+        <text class="sum-num tabular">{{todaySummary.totalMilkMl}}<text class="sum-unit">ml</text></text>
+        <text class="sum-lbl">瓶喂奶量{{todaySummary.breastCount ? ' + 亲喂' + todaySummary.breastCount + '次' : ''}}</text>
+      </view>
+      <view class="sum-item">
+        <text class="sum-num tabular">{{todaySummary.sleepText}}</text>
+        <text class="sum-lbl">累计睡眠 ({{todaySummary.sleepCount}}次)</text>
+      </view>
+      <view class="sum-item">
+        <text class="sum-num tabular">{{todaySummary.diaperTotalCount}}<text class="sum-unit">次</text></text>
+        <text class="sum-lbl">尿布 (便便{{todaySummary.diaperDirtyCount}})</text>
+      </view>
+    </view>
+
+    <view class="section-header">
+      <text class="section-title">照护时光流水</text>
+      <text class="section-sub">{{todayLogs.length}} 条记录</text>
+    </view>
+
+    <view wx:if="{{todayLogs.length === 0}}" class="empty-box">
+      <view class="empty-title">这一天还没有照护记录</view>
+      <view class="empty-desc">点击上方「记喂养 / 记睡眠 / 换尿布」，爸妈双端实时同步</view>
+    </view>
+
+    <view wx:else class="timeline-list">
+      <view wx:for="{{todayLogs}}" wx:key="_id" class="log-card surface-card">
+        <view class="log-time tabular">{{item.displayTime}}</view>
+        <view class="log-icon-badge log-icon-badge--{{item.displayTone}}">
+          <image class="log-icon" src="{{item.displayIcon}}" mode="aspectFit" />
+        </view>
+        <view class="log-body">
+          <view class="log-top-line">
+            <text class="log-title">{{item.displayTitle}}</text>
+            <text class="log-detail tabular">{{item.displayDetail}}</text>
+          </view>
+          <view class="log-bottom-line">
+            <text class="role-pill {{item.roleClass}}">{{item.authorRole}}记录</text>
+            <text wx:if="{{item.note}}" class="log-note">{{item.note}}</text>
+          </view>
+        </view>
+        <view class="log-del" data-id="{{item._id}}" bindtap="onDeleteLog">
+          <image class="del-icon" src="{{icons.trash}}" mode="aspectFit" />
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 底部极速记录抽屉 -->
+  <view wx:if="{{drawerOpen}}" class="modal-mask" bindtap="onCloseDrawer">
+    <view class="drawer-sheet" catchtap="noop">
+      <view class="drawer-header">
+        <text class="drawer-title">{{drawerTitle}}</text>
+        <text class="drawer-close" bindtap="onCloseDrawer">关闭</text>
+      </view>
+
+      <!-- A. 喂养表单 -->
+      <block wx:if="{{drawerType === 'feeding'}}">
+        <view class="sub-tabs">
+          <view
+            class="sub-tab {{feedForm.subType === 'formula' ? 'sub-tab--active' : ''}}"
+            data-sub="formula"
+            bindtap="onSwitchFeedSub"
+          >配方奶</view>
+          <view
+            class="sub-tab {{feedForm.subType === 'breast' ? 'sub-tab--active' : ''}}"
+            data-sub="breast"
+            bindtap="onSwitchFeedSub"
+          >母乳亲喂</view>
+          <view
+            class="sub-tab {{feedForm.subType === 'bottle_breast' ? 'sub-tab--active' : ''}}"
+            data-sub="bottle_breast"
+            bindtap="onSwitchFeedSub"
+          >瓶喂母乳</view>
+          <view
+            class="sub-tab {{feedForm.subType === 'solid' ? 'sub-tab--active' : ''}}"
+            data-sub="solid"
+            bindtap="onSwitchFeedSub"
+          >辅食观察</view>
+        </view>
+
+        <!-- 配方奶 / 瓶喂母乳 -->
+        <view wx:if="{{feedForm.subType === 'formula' || feedForm.subType === 'bottle_breast'}}" class="drawer-section">
+          <view class="stepper-box">
+            <view class="step-btn" data-step="-10" bindtap="onStepMilk">-10</view>
+            <view class="step-center">
+              <input
+                class="step-num-input tabular"
+                type="number"
+                value="{{feedForm.amountMl}}"
+                bindinput="onInputMilkMl"
+              />
+              <text class="step-unit">ml</text>
+            </view>
+            <view class="step-btn" data-step="10" bindtap="onStepMilk">+10</view>
+          </view>
+          <view class="preset-row">
+            <view
+              wx:for="{{milkPresets}}"
+              wx:key="*this"
+              class="preset-pill tabular {{feedForm.amountMl == item ? 'preset-pill--active' : ''}}"
+              data-val="{{item}}"
+              bindtap="onPickMilkPreset"
+            >{{item}}ml</view>
+          </view>
+        </view>
+
+        <!-- 母乳亲喂 -->
+        <view wx:if="{{feedForm.subType === 'breast'}}" class="drawer-section">
+          <view wx:if="{{lastStates.lastBreastSide && !activeBreastActive}}" class="smart-tip">
+            上次亲喂为{{lastStates.lastBreastSide === 'left' ? '左侧' : lastStates.lastBreastSide === 'right' ? '右侧' : '双侧'}}，本次已自动为你预选推荐侧别
+          </view>
+
+          <!-- 尚未开启亲喂计时：先选侧别，一键开启实时计时 -->
+          <block wx:if="{{!activeBreastActive}}">
+            <view class="chip-row">
+              <view
+                class="choice-chip choice-chip--flex {{feedForm.side === 'left' ? 'choice-chip--active' : ''}}"
+                data-side="left"
+                bindtap="onPickBreastSide"
+              >左侧亲喂</view>
+              <view
+                class="choice-chip choice-chip--flex {{feedForm.side === 'right' ? 'choice-chip--active' : ''}}"
+                data-side="right"
+                bindtap="onPickBreastSide"
+              >右侧亲喂</view>
+              <view
+                class="choice-chip choice-chip--flex {{feedForm.side === 'both' ? 'choice-chip--active' : ''}}"
+                data-side="both"
+                bindtap="onPickBreastSide"
+              >双侧交替</view>
+            </view>
+
+            <view class="breast-live-box" bindtap="onStartBreastTimer">
+              <text class="breast-live-title">准备开始喂奶？开启{{feedForm.side === 'right' ? '右侧' : '左侧'}}实时亲喂计时</text>
+              <text class="breast-live-desc">支持中途暂停拍嗝、一键换另一侧累计计时，喂完点一下自动保存</text>
+            </view>
+          </block>
+
+          <!-- 正在亲喂计时中：抽屉内也可直接暂停/换边/结束保存 -->
+          <view wx:else class="breast-running-box">
+            <view class="breast-running-head">
+              <text class="breast-running-title tabular">{{activeBreastStatusText}}</text>
+              <text wx:if="{{activeBreastSideDetail}}" class="breast-running-sub tabular">{{activeBreastSideDetail}}</text>
+            </view>
+            <view class="breast-timer-controls">
+              <view class="timer-sub-btn" bindtap="onTogglePauseBreastTimer">{{activeBreastPaused ? '继续亲喂' : '暂停拍嗝'}}</view>
+              <view class="timer-sub-btn" bindtap="onSwitchBreastTimerSide">换{{activeBreastSide === 'left' ? '右侧' : '左侧'}}继续</view>
+              <view class="timer-finish-btn timer-finish-btn--apricot" bindtap="onFinishBreastTimer">喂完保存</view>
+            </view>
+          </view>
+
+          <text class="field-label field-top-gap">或直接补记本次已喂时长</text>
+          <view wx:if="{{activeBreastActive}}" class="chip-row">
+            <view
+              class="choice-chip choice-chip--flex {{feedForm.side === 'left' ? 'choice-chip--active' : ''}}"
+              data-side="left"
+              bindtap="onPickBreastSide"
+            >左侧亲喂</view>
+            <view
+              class="choice-chip choice-chip--flex {{feedForm.side === 'right' ? 'choice-chip--active' : ''}}"
+              data-side="right"
+              bindtap="onPickBreastSide"
+            >右侧亲喂</view>
+            <view
+              class="choice-chip choice-chip--flex {{feedForm.side === 'both' ? 'choice-chip--active' : ''}}"
+              data-side="both"
+              bindtap="onPickBreastSide"
+            >双侧交替</view>
+          </view>
+
+          <view class="stepper-box">
+            <view class="step-btn" data-step="-5" bindtap="onStepBreastMin">-5分</view>
+            <view class="step-center">
+              <input
+                class="step-num-input tabular"
+                type="number"
+                value="{{feedForm.durationMin}}"
+                bindinput="onInputBreastMin"
+              />
+              <text class="step-unit">分钟</text>
+            </view>
+            <view class="step-btn" data-step="5" bindtap="onStepBreastMin">+5分</view>
+          </view>
+          <view class="preset-row">
+            <view
+              wx:for="{{breastMinPresets}}"
+              wx:key="*this"
+              class="preset-pill tabular {{feedForm.durationMin == item ? 'preset-pill--active' : ''}}"
+              data-val="{{item}}"
+              bindtap="onPickBreastPreset"
+            >{{item}}分钟</view>
+          </view>
+        </view>
+
+        <!-- 辅食添加与过敏观察 -->
+        <view wx:if="{{feedForm.subType === 'solid'}}" class="drawer-section">
+          <text class="field-label">选择辅食类别</text>
+          <view class="preset-row">
+            <view
+              wx:for="{{solidPresets}}"
+              wx:key="*this"
+              class="preset-pill {{feedForm.foodName === item ? 'preset-pill--active' : ''}}"
+              data-val="{{item}}"
+              bindtap="onPickSolidPreset"
+            >{{item}}</view>
+          </view>
+          <text class="field-label field-top-gap">宝宝适应与过敏观察</text>
+          <view class="chip-row">
+            <view
+              class="choice-chip choice-chip--flex {{feedForm.allergyStatus === 'good' ? 'choice-chip--active' : ''}}"
+              data-status="good"
+              bindtap="onPickAllergyStatus"
+            >适应良好</view>
+            <view
+              class="choice-chip choice-chip--flex {{feedForm.allergyStatus === 'watch' ? 'choice-chip--active' : ''}}"
+              data-status="watch"
+              bindtap="onPickAllergyStatus"
+            >持续观察</view>
+            <view
+              class="choice-chip choice-chip--flex {{feedForm.allergyStatus === 'allergy' ? 'choice-chip--active' : ''}}"
+              data-status="allergy"
+              bindtap="onPickAllergyStatus"
+            >疑似敏感</view>
+          </view>
+        </view>
+      </block>
+
+      <!-- B. 睡眠表单 -->
+      <block wx:if="{{drawerType === 'sleep'}}">
+        <view class="drawer-section">
+          <view wx:if="{{!activeSleepStartTs}}" class="sleep-live-box" bindtap="onStartSleepTimer">
+            <text class="sleep-live-title">刚刚哄睡着？开启实时睡眠计时</text>
+            <text class="sleep-live-desc">宝宝醒来后点一下即可自动算出睡眠时长</text>
+          </view>
+
+          <text class="field-label">或直接记录本次已睡时长</text>
+          <view class="stepper-box">
+            <view class="step-btn" data-step="-15" bindtap="onStepSleepMin">-15分</view>
+            <view class="step-center">
+              <input
+                class="step-num-input tabular"
+                type="number"
+                value="{{sleepForm.durationMin}}"
+                bindinput="onInputSleepMin"
+              />
+              <text class="step-unit">分钟</text>
+            </view>
+            <view class="step-btn" data-step="15" bindtap="onStepSleepMin">+15分</view>
+          </view>
+          <view class="preset-row">
+            <view
+              wx:for="{{sleepPresets}}"
+              wx:key="val"
+              class="preset-pill tabular {{sleepForm.durationMin == item.val ? 'preset-pill--active' : ''}}"
+              data-val="{{item.val}}"
+              bindtap="onPickSleepPreset"
+            >{{item.label}}</view>
+          </view>
+        </view>
+      </block>
+
+      <!-- C. 换尿布表单 -->
+      <block wx:if="{{drawerType === 'diaper'}}">
+        <view class="drawer-section">
+          <text class="field-label">尿布状态</text>
+          <view class="chip-row">
+            <view
+              class="choice-chip choice-chip--flex {{diaperForm.diaperType === 'wet' ? 'choice-chip--active' : ''}}"
+              data-dtype="wet"
+              bindtap="onPickDiaperType"
+            >嘘嘘 (仅尿湿)</view>
+            <view
+              class="choice-chip choice-chip--flex {{diaperForm.diaperType === 'dirty' ? 'choice-chip--active' : ''}}"
+              data-dtype="dirty"
+              bindtap="onPickDiaperType"
+            >便便</view>
+            <view
+              class="choice-chip choice-chip--flex {{diaperForm.diaperType === 'both' ? 'choice-chip--active' : ''}}"
+              data-dtype="both"
+              bindtap="onPickDiaperType"
+            >嘘嘘 + 便便</view>
+          </view>
+
+          <block wx:if="{{diaperForm.diaperType !== 'wet'}}">
+            <text class="field-label field-top-gap">便便颜色与性状（便于儿保参考）</text>
+            <view class="chip-row">
+              <view
+                wx:for="{{poopOptions}}"
+                wx:key="key"
+                class="choice-chip {{diaperForm.poopColor === item.key ? 'choice-chip--active' : ''}}"
+                data-color="{{item.key}}"
+                bindtap="onPickPoopColor"
+              >{{item.label}}</view>
+            </view>
+          </block>
+        </view>
+      </block>
+
+      <!-- D. 营养与体温表单 -->
+      <block wx:if="{{drawerType === 'health'}}">
+        <view class="sub-tabs">
+          <view
+            class="sub-tab {{healthForm.subType === 'vitamin_d' ? 'sub-tab--active' : ''}}"
+            data-sub="vitamin_d"
+            bindtap="onSwitchHealthSub"
+          >营养补剂打卡</view>
+          <view
+            class="sub-tab {{healthForm.subType === 'temp' ? 'sub-tab--active' : ''}}"
+            data-sub="temp"
+            bindtap="onSwitchHealthSub"
+          >体温测量</view>
+        </view>
+
+        <view wx:if="{{healthForm.subType === 'vitamin_d'}}" class="drawer-section">
+          <text class="field-label">选择补剂类型</text>
+          <view class="chip-row">
+            <view
+              wx:for="{{supplementOptions}}"
+              wx:key="*this"
+              class="choice-chip {{healthForm.supplementName === item ? 'choice-chip--active' : ''}}"
+              data-name="{{item}}"
+              bindtap="onPickSupplement"
+            >{{item}}</view>
+          </view>
+        </view>
+
+        <view wx:else class="drawer-section">
+          <view class="stepper-box">
+            <view class="step-btn" data-step="-0.1" bindtap="onStepTemp">-0.1</view>
+            <view class="step-center">
+              <input
+                class="step-num-input tabular"
+                type="digit"
+                value="{{healthForm.temperatureC}}"
+                bindinput="onInputTemp"
+              />
+              <text class="step-unit">℃</text>
+            </view>
+            <view class="step-btn" data-step="0.1" bindtap="onStepTemp">+0.1</view>
+          </view>
+        </view>
+      </block>
+
+      <!-- 通用日期与时间 -->
+      <view class="common-meta-row">
+        <picker mode="date" value="{{recordDateKey}}" end="{{todayMaxDate}}" bindchange="onPickRecordDate">
+          <view class="time-pill tabular">日期：{{recordDateShort}}</view>
+        </picker>
+        <picker mode="time" value="{{recordTimeHM}}" bindchange="onPickRecordTime">
+          <view class="time-pill tabular">时间：{{recordTimeHM}}</view>
+        </picker>
+      </view>
+
+      <button class="btn-primary" loading="{{submitting}}" bindtap="onSubmitCareLog">
+        保存记录（{{myMember.role}}）
+      </button>
+    </view>
+  </view>
+</view>
